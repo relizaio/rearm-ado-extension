@@ -313,6 +313,7 @@ async function run(): Promise<void> {
         const createComponent = tl.getBoolInput('createComponent', false);
         const createComponentVersionSchema = tl.getInput('createComponentVersionSchema', false) || 'semver';
         const createComponentBranchVersionSchema = tl.getInput('createComponentBranchVersionSchema', false) || 'semver';
+        const createComponentName = (tl.getInput('createComponentName', false) || '').trim();
         const vcsDisplayName = tl.getInput('vcsDisplayName', false);
         const perspective = tl.getInput('perspective', false) || '';
         const allowRebuild = tl.getBoolInput('allowRebuild', false);
@@ -459,6 +460,9 @@ async function run(): Promise<void> {
                     addRelease.arg(['--createcomponent', 'true']);
                     addRelease.arg(['--createcomponent-version-schema', createComponentVersionSchema]);
                     addRelease.arg(['--createcomponent-branch-version-schema', createComponentBranchVersionSchema]);
+                    if (createComponentName) {
+                        addRelease.arg(['--createcomponent-name', createComponentName]);
+                    }
                     if (perspective) {
                         addRelease.arg(['--perspective', perspective]);
                     }
@@ -519,6 +523,9 @@ async function run(): Promise<void> {
                     getVersion.arg(['--createcomponent', 'true']);
                     getVersion.arg(['--createcomponent-version-schema', createComponentVersionSchema]);
                     getVersion.arg(['--createcomponent-branch-version-schema', createComponentBranchVersionSchema]);
+                    if (createComponentName) {
+                        getVersion.arg(['--createcomponent-name', createComponentName]);
+                    }
                     if (vcsDisplayName) {
                         getVersion.arg(['--vcs-display-name', vcsDisplayName]);
                     }

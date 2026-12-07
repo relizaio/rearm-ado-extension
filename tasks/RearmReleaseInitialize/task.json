@@ -82,6 +82,13 @@
             "helpMarkDown": "Feature branch version schema for the new component. Only used with createComponent. Same supported values as Version Schema."
         },
         {
+            "name": "createComponentName",
+            "type": "string",
+            "label": "Name for New Component",
+            "required": false,
+            "helpMarkDown": "Display name for the new component. Only used with createComponent, and only when the component does not yet exist. If not set, ReARM derives the name from the VCS URI. Requires an organization-wide read-write API key."
+        },
+        {
             "name": "vcsDisplayName",
             "type": "string",
             "label": "VCS Display Name",

@@ -68,7 +68,7 @@ When the lifecycle is `ASSEMBLED`, the ReARM backend finalizes the release nativ
 
 Submits several ReARM releases in one **all-or-nothing batch** via `rearm addreleases`. Unlike calling the single-release flow once per component, the backend fires product auto-integration only **once per affected feature set** for the whole batch (deduped) — use this when a CI run builds several component releases at once and you want a single product auto-integrate.
 
-This is a **standalone** task: it derives nothing from the pipeline context and builds no metadata for you — you hand it the complete batch JSON. Provide the batch as inline `releases` JSON **or** point `infile` at a file on disk (if both are set, `infile` wins). Each element is shaped exactly like the single-release `addrelease` input (`ReleaseInputProg`) — `component` (or `vcsUri` + `repoPath`), `branch`, `version`, `lifecycle`, optional `sourceCodeEntry`, `outboundDeliverables`, `artifacts`, plus per-release flags such as `rebuildRelease` and `createComponentIfMissing`. Artifacts reference local files via their `filePath` field (resolved relative to `workingDirectory`); the CLI reads and uploads each file — you do not embed file bytes in the JSON.
+This is a **standalone** task: it derives nothing from the pipeline context and builds no metadata for you — you hand it the complete batch JSON. Provide the batch as inline `releases` JSON **or** point `infile` at a file on disk (if both are set, `infile` wins). Each element is shaped exactly like the single-release `addrelease` input (`ReleaseInputProg`) — `component` (or `vcsUri` + `repoPath`), `branch`, `version`, `lifecycle`, optional `sourceCodeEntry`, `outboundDeliverables`, `artifacts`, plus per-release flags such as `rebuildRelease`, `createComponentIfMissing` and `createComponentName`. Artifacts reference local files via their `filePath` field (resolved relative to `workingDirectory`); the CLI reads and uploads each file — you do not embed file bytes in the JSON.
 
 ## Usage
 
@@ -180,6 +180,30 @@ steps:
         ]
 ```
 
+**Auto-creating a missing component with a chosen name:**
+
+```yaml
+- task: RearmAddMultiRelease@1
+  inputs:
+    rearmApiKey: '$(REARM_API_KEY)'
+    rearmApiKeyId: '$(REARM_API_KEY_ID)'
+    rearmUrl: '$(REARM_URL)'
+    releases: |
+      [
+        {
+          "vcsUri": "github.com/acme/monorepo",
+          "repoPath": "services/gizmo",
+          "branch": "main",
+          "version": "0.1.0",
+          "createComponentIfMissing": true,
+          "createComponentName": "gizmo",
+          "createComponentVersionSchema": "semver"
+        }
+      ]
+```
+
+Without `createComponentName`, ReARM derives the new component's name from the VCS URI. Auto-creation requires an organization-wide read-write API key.
+
 **From a file (`infile`) — mixing an existing component (by UUID) with a new one auto-created from its `vcsUri` + `repoPath`, plus a container deliverable and its SBOM:**
 
 ```yaml
@@ -257,6 +281,7 @@ steps:
 | `createComponent` | No | `false` | Create component if it doesn't exist. Requires organization-wide read-write API key. |
 | `createComponentVersionSchema` | No | `semver` | Version schema for new component (semver, calver_reliza, calver_ubuntu, etc.) |
 | `createComponentBranchVersionSchema` | No | `semver` | Feature branch version schema for new component |
+| `createComponentName` | No | - | Display name for the new component. Only used with createComponent, and only when the component does not yet exist. If not set, ReARM derives the name from the VCS URI. Requires an organization-wide read-write API key. |
 | `vcsDisplayName` | No | - | Display name for the VCS. Only used with createComponent. If not supplied, ReARM default logic will be used. |
 | `perspective` | No | - | Perspective UUID to create the component in. Only used with createComponent, and only when the component does not yet exist. Needed when the API key is scoped to a perspective rather than the whole organization (the key needs WRITE on it). ReARM Pro only. |
 | `allowRebuild` | No | `false` | Allow rebuilding release on CI reruns. If true, existing releases will be rebuilt instead of rejected. |
@@ -321,7 +346,7 @@ Each element of the batch array is shaped exactly like the single-release `addre
 | `lifecycle` | No | Release lifecycle: `ASSEMBLED`, `DRAFT`, or `REJECTED` (case-insensitive). |
 | `rebuildRelease` | No | Rebuild an existing release with the same version instead of rejecting it (e.g. on a CI rerun). |
 | `createComponentIfMissing` | No | Auto-create the component from `vcsUri` + `repoPath` if it does not exist. Requires an organization-wide read-write API key. |
-| `createComponentName` | No | Name for the auto-created component. |
+| `createComponentName` | No | Display name for the auto-created component. Only used with `createComponentIfMissing`, and only when the component does not yet exist. If not set, ReARM derives the name from the VCS URI. |
 | `createComponentVersionSchema` | No | Version schema for the auto-created component (`semver`, `calver_reliza`, `calver_ubuntu`, etc.). |
 | `sourceCodeEntry` | No | Source code entry object (`commit`, `uri`, `type`, optional `artifacts`, etc.). |
 | `outboundDeliverables` | No | Array of deliverable objects (`displayIdentifier`, `type`, `softwareMetadata`, `artifacts`, etc.). |

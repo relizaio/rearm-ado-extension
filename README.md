@@ -26,8 +26,11 @@ Listing on Azure DevOps Marketplace is [here](https://marketplace.visualstudio.c
 # Install root dependencies
 npm install
 
-# Build the task
+# Build the tasks
 npm run build
+
+# Run the tests (RearmSetProperties; Node 18 or later)
+npm test
 
 # Package the extension
 npm run package
@@ -85,16 +88,26 @@ tfx extension publish --manifest-globs vss-extension.json --token <your-pat>
 ### Project Structure
 
 ```
-├── vss-extension.json      # Extension manifest
-├── package.json            # Root package.json
-├── images/
-│   └── icon.png           # Extension icon (128x128)
-└── tasks/
-    └── RearmCliInstall/
-        ├── task.json      # Task manifest
-        ├── index.ts       # Task implementation
-        ├── package.json   # Task dependencies
-        └── tsconfig.json  # TypeScript config
+|-- vss-extension.json      # Extension manifest
+|-- package.json            # Root package.json
+|-- images/
+|   `-- icon.png            # Extension icon (128x128)
+`-- tasks/
+    |-- RearmCliInstall/
+    |   |-- task.json       # Task manifest
+    |   |-- index.ts        # Task implementation
+    |   |-- package.json    # Task dependencies
+    |   `-- tsconfig.json   # TypeScript config
+    |-- RearmReleaseInitialize/
+    |-- RearmReleaseFinalize/
+    |-- RearmAddMultiRelease/
+    `-- RearmSetProperties/
+        |-- task.json       # Task manifest
+        |-- index.ts        # Task implementation (inputs, run, result)
+        |-- props.ts        # Pure functions (parsing, argv, environment, verdict)
+        |-- package.json    # Task dependencies and the test script
+        |-- tsconfig.json   # TypeScript config
+        `-- test/           # node:test tests (npm test)
 ```
 
 ### Testing Locally
@@ -110,35 +123,35 @@ This requires a Personal Access Token (PAT) with the correct scopes. When you ru
 #### Obtaining a PAT
 
 1. Go to your Azure DevOps organization: `https://dev.azure.com/<your-org>`
-2. Click your profile avatar (top-right, "User Settings") → **Personal access tokens**
+2. Click your profile avatar (top-right, "User Settings") -> **Personal access tokens**
 3. Click **New Token**
 4. Set the following:
    - **Name**: anything descriptive (e.g. `tfx-local-dev`)
    - **Organization**: your target org
    - **Expiration**: as needed
    - **Scopes**: select **Custom defined**, then enable:
-     - **Agent Pools** → Read & manage
-     - **Build** → Read & execute
-     - **Extensions** → Read & manage *(required for publishing/uploading)*
-5. Click **Create** and copy the token — it is only shown once
+     - **Agent Pools** -> Read & manage
+     - **Build** -> Read & execute
+     - **Extensions** -> Read & manage *(required for publishing/uploading)*
+5. Click **Create** and copy the token - it is only shown once
 
 #### Configuring tfx with the token
 
-**Option 1 — pass inline (one-off):**
+**Option 1 - pass inline (one-off):**
 ```bash
 tfx build tasks upload --task-path tasks/RearmCliInstall \
   --service-url https://dev.azure.com/<your-org> \
   --token <your-pat>
 ```
 
-**Option 2 — login once and cache credentials:**
+**Option 2 - login once and cache credentials:**
 ```bash
 tfx login --service-url https://dev.azure.com/<your-org> --token <your-pat>
 # subsequent tfx commands in the same directory will reuse the cached token
 tfx build tasks upload --task-path tasks/RearmCliInstall
 ```
 
-**Option 3 — environment variable (useful in CI or shell profiles):**
+**Option 3 - environment variable (useful in CI or shell profiles):**
 ```bash
 export TFX_TOKEN=<your-pat>
 export TFX_SERVICE_URL=https://dev.azure.com/<your-org>

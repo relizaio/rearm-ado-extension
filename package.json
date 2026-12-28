@@ -1,9 +1,10 @@
 {
     "name": "rearm-cli-ado-extension",
-    "version": "1.7.0",
+    "version": "1.8.0",
     "description": "Azure DevOps extension for ReARM CLI",
     "scripts": {
-        "build": "cd tasks/RearmCliInstall && npm ci --ignore-scripts && npm run build && cd ../RearmReleaseInitialize && npm ci --ignore-scripts && npm run build && cd ../RearmReleaseFinalize && npm ci --ignore-scripts && npm run build && cd ../RearmAddMultiRelease && npm ci --ignore-scripts && npm run build",
+        "build": "cd tasks/RearmCliInstall && npm ci --ignore-scripts && npm run build && cd ../RearmReleaseInitialize && npm ci --ignore-scripts && npm run build && cd ../RearmReleaseFinalize && npm ci --ignore-scripts && npm run build && cd ../RearmAddMultiRelease && npm ci --ignore-scripts && npm run build && cd ../RearmSetProperties && npm ci --ignore-scripts && npm run build",
+        "test": "cd tasks/RearmSetProperties && npm test",
         "package": "tfx extension create --manifest-globs vss-extension.json"
     },
     "devDependencies": {

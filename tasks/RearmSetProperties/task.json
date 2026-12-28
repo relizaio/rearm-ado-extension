@@ -1,0 +1,76 @@
+{
+    "$schema": "https://raw.githubusercontent.com/Microsoft/azure-pipelines-task-lib/master/tasks.schema.json",
+    "id": "5c1e8f3a-9b2d-4e47-a6c1-0d8e2f7b4a93",
+    "name": "RearmSetProperties",
+    "friendlyName": "ReARM Set Repository Properties",
+    "description": "Write this pipeline's repository's custom properties to ReARM (rearm setproperties), as CI properties (source CI_KEY).",
+    "helpMarkDown": "[Learn more about this task](https://github.com/relizaio/rearm-ado-extension)\n\nWrites this pipeline's repository's custom properties to ReARM with `rearm setproperties`.\n\n**properties**: One property per line as key=value, written to ReARM as this pipeline's repository's CI properties (source CI_KEY), replacing the set this repository's pipelines wrote before. The value is everything after the first '='; spaces and tabs around the key and the value are removed, so a value cannot begin or end with a space or tab; the same key on several lines gives several values. Blank lines and lines starting with # are skipped, so a key cannot begin with #. Use $(variable) macros here, never in a script; a $(...) left unexpanded (an undefined variable) fails the task. Never put a secret here: property values are stored in ReARM and readable by everyone who can read the repository's components.\n\n**includeKeys**: Send only the properties whose key matches one of these globs (one per line or comma-separated).\n\n**workingDirectory**: A directory inside this pipeline's checkout; git reads the commit time there, which ReARM uses to refuse properties of an older commit. Default: the sources directory.\n\nThe repository is `Build.Repository.Uri` and must be registered in ReARM under that URI (RearmReleaseInitialize with createComponent does it). The key needs write on every component of the repository (an organization read-write key, or a component key when the repository has only that component). Any job holding a key with write on the repository's components can write these properties, from any branch.\n\nGate the step with `condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')`, which prevents accidental writes but is not a control: a pipeline whose builds on every branch hold such a key (as the sample template's release steps do) lets everyone who can push a branch or edit the pipeline write the set, so accept CI_KEY in a property pattern only with that trust in mind. Main-only writes need that no build of another branch holds a key that can write the set (an organization read-write key, RBAC write on every component, or the component key of a single-component repository). A write from another branch with a later commit date makes main's runs stale until a newer main commit is built.\n\nDo not make the variables used here settable at queue time. Pull request builds are skipped. The step fails on error; `continueOnError: true` makes it non-fatal. It needs a ReARM CLI with the `setproperties` command.",
+    "category": "Utility",
+    "author": "Reliza Incorporated",
+    "version": {
+        "Major": 1,
+        "Minor": 8,
+        "Patch": 0
+    },
+    "instanceNameFormat": "Set ReARM repository properties",
+    "inputs": [
+        {
+            "name": "rearmApiKey",
+            "type": "string",
+            "label": "ReARM API Key",
+            "required": true,
+            "helpMarkDown": "Use a secret variable, for example $(REARM_API_KEY) marked secret, never the key as plain text. A run with system.debug true logs the task's inputs, and the agent masks only secret variables."
+        },
+        {
+            "name": "rearmApiKeyId",
+            "type": "string",
+            "label": "ReARM API Key ID",
+            "required": true,
+            "helpMarkDown": "API Key ID for ReARM authentication"
+        },
+        {
+            "name": "rearmUrl",
+            "type": "string",
+            "label": "ReARM URL",
+            "required": true,
+            "helpMarkDown": "ReARM server URL"
+        },
+        {
+            "name": "properties",
+            "type": "multiLine",
+            "label": "Properties",
+            "required": false,
+            "helpMarkDown": "One property per line as key=value, written to ReARM as this pipeline's repository's CI properties (source CI_KEY), replacing the set this repository's pipelines wrote before. The value is everything after the first '='; spaces and tabs around the key and the value are removed, so a value cannot begin or end with a space or tab; the same key on several lines gives several values. Blank lines and lines starting with # are skipped, so a key cannot begin with #. Use $(variable) macros here, never in a script; a $(...) left unexpanded (an undefined variable) fails the task. Never put a secret here: property values are stored in ReARM and readable by everyone who can read the repository's components."
+        },
+        {
+            "name": "includeKeys",
+            "type": "multiLine",
+            "label": "Include Keys",
+            "required": false,
+            "helpMarkDown": "Send only the properties whose key matches one of these globs (one per line or comma-separated)."
+        },
+        {
+            "name": "allowEmpty",
+            "type": "boolean",
+            "label": "Allow Empty Set",
+            "defaultValue": "false",
+            "required": false,
+            "helpMarkDown": "Allow an empty set: with no property left, the repository's CI_KEY set in ReARM is cleared."
+        },
+        {
+            "name": "workingDirectory",
+            "type": "filePath",
+            "label": "Working Directory",
+            "required": false,
+            "helpMarkDown": "A directory inside this pipeline's checkout; git reads the commit time there, which ReARM uses to refuse properties of an older commit. Default: the sources directory."
+        }
+    ],
+    "execution": {
+        "Node16": {
+            "target": "index.js"
+        },
+        "Node20_1": {
+            "target": "index.js"
+        }
+    }
+}
